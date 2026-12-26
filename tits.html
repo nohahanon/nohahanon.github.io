@@ -1,0 +1,388 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>乳房の揺れ ｜ Soft Tissue Lab</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1220;color:#eff6ff;font:15px system-ui,sans-serif;margin:0}main{width:min(980px,94%);margin:4vh auto}header,.row,label{display:flex;justify-content:space-between;align-items:center;gap:10px}small,footer{color:#a1b6cb}h1{font-size:clamp(20px,3vw,29px);margin:7px 0 19px}b{letter-spacing:.17em;font-size:12px;color:#66e6cf}a,button{background:#182a40;color:#e5f3ff;border:1px solid #334761;border-radius:9px;padding:10px 14px;text-decoration:none;font:inherit;cursor:pointer}a{font-size:13px}article{border-radius:16px;background:#101e30;border:1px solid #293c54;overflow:hidden}section{display:grid;grid-template-columns:1.6fr 1fr}aside{padding:24px;background:#14253a}canvas{width:100%;display:block;align-self:center}input{width:100%;accent-color:#65dfcc;cursor:pointer;margin:6px 0 10px}output{color:#78ead7;font:15px monospace}button:first-child{background:#68e0cf;color:#0c2533;font-weight:bold}button{flex:1;padding:9px 3px;font-size:14px}footer{line-height:1.8;font-size:13px;margin:12px 0}.plot{padding:0 16px 8px}#time{margin:0 0 6px}.row{margin:7px 0}#error{color:#ffb092} @media(max-width:680px){section{grid-template-columns:1fr}aside{padding:14px}main{margin:15px auto}input{margin:4px 0 10px}a{padding:8px}} #body{cursor:grab;touch-action:none;background:radial-gradient(ellipse,#223b52,transparent 74%),radial-gradient(#284056 1px,transparent 1px) 0 0/22px 22px}#body:active{cursor:grabbing}.views{display:flex;gap:6px;padding:8px 12px}.views button{background:#182a40;color:#d9edff;font-weight:400}.views .on{background:#305b66}figure{margin:0;align-self:center;min-width:0}figcaption{font-size:13px;text-align:center;color:#adcadb;padding:3px 0 10px}button:hover{border-color:#8df2de}
+section{grid-template-columns:minmax(0,1fr) 300px}
+header{margin-bottom:15px}h1{font-size:20px;margin:0}aside{display:flex;flex-direction:column;justify-content:center;gap:16px}
+summary{cursor:pointer;color:#bed1e3;font-size:14px;padding:13px 0}
+details{border-top:1px solid #304057}.plot{padding:0 22px}input{margin:10px 0 14px}
+.views .on{background:#65dfcc;color:#092232;font-weight:600}
+.views{padding:8px 14px}aside .views{padding:0}.row{margin:0}
+#mainSize output{font-size:21px}#mainSize input{margin-bottom:0}
+#error:empty{display:none}footer{padding-bottom:14px}#body{background:#fff}
+@media(max-width:720px){section{grid-template-columns:1fr}aside{gap:10px;padding:14px}main{margin:12px auto}h1{font-size:17px}}
+#adjust{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px 20px;font-size:14px}#adjust select{background:#182a40;color:white;border:1px solid #446078;padding:6px;border-radius:6px}#plot{cursor:crosshair;touch-action:none}#defaults{flex:none;padding:6px 12px}.plot .row{flex-wrap:wrap;margin:8px 0}
+
+body,article,aside,figure,#body,#plot,#adjust select,button,.views button,button:first-child,a{background:white;color:#203148;border-color:#d7e0e7}
+header{flex-wrap:wrap}nav{display:flex;gap:8px;align-items:center}nav button,nav a{white-space:nowrap;padding:8px 12px;font-size:13px}
+small,footer,figcaption,summary{color:#52657a}
+output{color:#006d64}input{accent-color:#008579}
+details{border-color:#d7e0e7}.views button.on,#play{color:#00685e;background:white;border-color:#008579;font-weight:650}
+button:hover,a:hover{border-color:#008579;color:#00685e}
+.clean header,.clean aside,.clean .views,.clean figcaption,.clean details{display:none}
+.clean main,.clean article,.clean section,.clean figure{display:grid;place-items:center;margin:0;width:100%;height:100dvh;border:0;border-radius:0;grid-template-columns:100%}
+.clean #body{width:min(100vw,126.31579dvh);height:auto}
+.clean{overflow:hidden}
+</style>
+
+<body><main><header><h1>3D 揺れシミュレーター</h1><nav><button id="hide">UIを隠す</button><a href="./index.html" download="index.html">HTMLを保存</a></nav></header>
+<article><section><figure><canvas id="body" width="720" height="570"></canvas><div class="views"><button id="front">正面</button><button id="angle">斜め</button><button id="side">側面</button></div><figcaption>Hキー・ダブルタップでUI切替<br>背景をドラッグで回転 ・ ホイールでズーム</figcaption></figure>
+<aside><div id="mainSize"><label for="size">サイズ<output id="vsize"></output></label><input type="range" id="size" min="45" max="250" step="5" value="100"></div>
+<div><div class="views"><button id="push" class="on" aria-pressed="true">押し込む</button><button id="pull" aria-pressed="false">引っ張る</button></div><figcaption id="hint" style="padding:9px 0 0">押したまま下にドラッグで深く</figcaption></div>
+<div class="row"><button id="play">一時停止</button><button id="reset">リセット</button></div>
+<div id="error"></div></aside></section>
+<details class="plot" id="chart"><summary>揺れのグラフと調整</summary>
+<div id="adjust"><div><label for="amp">振幅<output id="ampVal"></output></label><input type="range" min="0" max="150" step="5" value="100" id="amp"></div><div><label for="freq">振動数<output id="freqVal"></output></label><input type="range" min="50" max="150" step="5" value="100" id="freq"></div><div><label for="damp">減衰<output id="dampVal"></output></label><input type="range" min="50" max="200" step="5" value="100" id="damp"></div><div><label>縦軸<select id="span"><option value="0">自動</option><option value="20">±20 mm</option><option value="50">±50 mm</option><option value="100">±100 mm</option><option value="150">±150 mm</option></select></label></div></div>
+<div class="row"><small>100% はサイズに応じた標準値です。グラフをドラッグして時刻を選べます。</small><button id="defaults">グラフを初期化</button></div><div class="row"><small id="stage"></small><output id="clock"></output></div><input type="range" id="time" aria-label="再生位置" min="0" max="360" value="0"><canvas id="plot"></canvas><footer>成人胸部の3D模式図。グラフは自動運動による上下変位です。実線が本人の右、破線が左です。手で加えた変形は含みません。<br>一時停止中も押す・引っ張る操作ができます。サイズは標準形状に対する倍率です。<br>4秒間の上下動に体幹の傾きを加え、停止後の2秒間も表示します。左右に5個ずつの質点を置き、質量に5％の差を仮定した簡易モデルです。医療用の計測値ではありません。</footer></details></article></main>
+<script>
+const el=id=>document.getElementById(id);
+let data=[],pos=0,run=true,speed=1,last=0,seq=0,timer,range=50;
+function update(){
+ size=+el('size').value/100;
+ release();pull=[fresh(),fresh()];buildMesh();
+ el('vsize').value=el('size').value+' %';
+ motion()
+}
+const keys=['amp','freq','damp'];
+function defaults(){for(const id of keys)el(id).value=100;el('span').value=0}
+el('defaults').onclick=()=>{defaults();motion()};
+for(const id of keys)el(id).oninput=motion;
+function motion(){
+ for(const id of keys)el(id+'Val').value=el(id).value+' %';
+ clearTimeout(timer);
+ timer=setTimeout(()=>{
+   data=simulate(size,+el('amp').value/100,+el('freq').value/100,+el('damp').value/100);
+   range=Math.max(20,10*Math.ceil(Math.max(...data.flat().map(Math.abs))/10));
+ },30);
+}
+// Browser-local version of the original two 5-mass spring chains.
+function simulate(r,amplitude,frequency,damping){
+ const dt=1/1200,k=420*r**1.01,c=4.6*r**1.33*damping;
+ const hz=1.85/r**.32*frequency,amp=.016*r**.23*amplitude;
+ const y=new Float64Array(12),v=y.slice(),f=y.slice(),frames=[];
+ for(let step=0;step<=7200;step++){
+  const t=step*dt,u=Math.max(0,Math.min(1,t*2,(4-t)*2));
+  const a=amp*(.5-.5*Math.cos(Math.PI*u)),drive=a*Math.sin(2*Math.PI*hz*t),tilt=a*.26*Math.sin(Math.PI*hz*t);
+  for(const base of [0,6]){
+   const target=drive+(base?tilt:-tilt);
+   v[base]=(target-y[base])/dt;y[base]=target;
+  }
+  if(step%20===0)frames.push(Array.from(y,x=>Math.round(x*1e7)/1e4));
+  f.fill(0);
+  for(const base of [0,6]){
+   const mass=(base?.084:.08)*r**1.65;
+   for(let j=base+1;j<=base+5;j++){
+    const d=y[j-1]-y[j],force=k*d*(1+(d/.013)**2)+c*(v[j-1]-v[j]);
+    f[j]+=force;f[j-1]-=force;
+   }
+   for(let j=base+1;j<=base+5;j++){v[j]+=dt*(f[j]/mass-2*v[j]);y[j]+=dt*v[j]}
+  }
+ }
+ return frames;
+}
+el("size").oninput=update;
+function toggle(){run=!run;el('play').textContent=run?'一時停止':'再生'}
+el('play').onclick=toggle;
+el('reset').onclick=()=>{defaults();el('size').value=100;mode(true);pull=[fresh(),fresh()];view(-.34,.09);pos=0;update()};
+el('time').oninput=()=>{if(run)toggle();pos=+el('time').value};
+const plot=el('plot');
+function seek(e){
+ const r=plot.getBoundingClientRect();
+ if(run)toggle();
+ pos=Math.round(360*clamp((e.clientX-r.left-42)/(r.width-62),0,1))
+}
+plot.onpointerdown=e=>{plot.setPointerCapture(e.pointerId);seek(e)};
+plot.onpointermove=e=>{if(plot.hasPointerCapture(e.pointerId))seek(e)};
+const mint='#62e3d0',peach='#ff9a82',grey='#455c70';
+function line(g,p,color,width=1){g.beginPath();for(let [x,y] of p)g.lineTo(x,y);g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+function dot(g,x,y,r,col){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill()}
+function label(g,t,x,y,color,size=14){g.fillStyle=color;g.font=size+'px system-ui';g.fillText(t,x,y)}
+const cv=el('body'),ctx=cv.getContext('2d'),w=cv.width*2,h=cv.height*2,im=ctx.createImageData(w,h),buf=im.data,depth=new Float32Array(w*h);
+const highRes=document.createElement('canvas');
+highRes.width=w;highRes.height=h;
+const surface=highRes.getContext('2d',{alpha:false});
+ctx.imageSmoothingEnabled=true;
+
+let yaw=-.34,pitch=.09,zoom=1;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function view(y,p=0){yaw=y;pitch=p;zoom=1}
+el('front').onclick=()=>view(0);el('side').onclick=()=>view(-Math.PI/2);el('angle').onclick=()=>view(-.65,.27);
+const hit=new Int32Array(w*h),pts=new Map();
+const fresh=()=>({p:[0,0,0],v:[0,0,0],target:[0,0,0],indent:0,iv:0,goal:0,bulk:0,bv:0,point:null,i:0,r:0});
+let pressing=true;
+function mode(flag){
+ pressing=flag;
+ for(let id of ['push','pull']){
+   let on=flag===(id==='push');
+   el(id).classList.toggle('on',on);el(id).setAttribute('aria-pressed',on);
+ }
+ el('hint').textContent=flag?'押したまま下へドラッグで深く、上へ戻すと浅く':'胸の表面をドラッグして引っ張り、離すと揺れます';
+}
+el('push').onclick=()=>mode(true);el('pull').onclick=()=>mode(false);
+function setDepth(g,delta){
+ let max=Math.min(38*Math.sqrt(size),(27*size**.32)*1.2);
+ g.f.goal=clamp(17*size**.32+delta*.32,1,max);
+}
+let pull=[fresh(),fresh()],grab=null,size=1;
+function pick(e){
+ let rect=cv.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*w/rect.width),y=Math.floor((e.clientY-rect.top)*h/rect.height);
+ let id=hit[x+y*w]-1;
+ return id>=0&&mesh[id][3]>.075?id:-1
+}
+function release(){grab=null;cv.style.cursor='grab'}
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{
+ cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size>1){release();return}
+ let id=pick(e);
+ if(id>=0&&e.button===0&&!e.shiftKey){
+  let m=mesh[id],f=pull[m[4]>0?1:0];if(!pressing){f.i=m[5];f.r=m[6];f.target=f.p.slice()}
+  grab={push:pressing,id:e.pointerId,f,x:e.clientX,y:e.clientY,start:f.p.slice(),scale:(860-V[id*7+2])/(zoom*cv.clientHeight*1.64)};
+  if(pressing){
+    f.point=m;setDepth(grab,0);
+    if(f.indent<1)f.iv=95;
+  }
+ }
+ cv.style.cursor='grabbing'
+};
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{pts.delete(e.pointerId);if(grab?.id===e.pointerId||!pts.size)release()};
+window.onblur=()=>{pts.clear();release()};
+cv.onpointermove=e=>{
+ let old=pts.get(e.pointerId);if(!old){cv.style.cursor=pick(e)>=0?'move':'grab';return}
+ let x=e.clientX,y=e.clientY;
+ if(grab&&grab.id===e.pointerId){
+  let dx=(x-grab.x)*grab.scale,dy=(grab.y-y)*grab.scale;
+  if(grab.push){setDepth(grab,-dy);pts.set(e.pointerId,[x,y]);return}
+  let cy=Math.cos(yaw),sy=Math.sin(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+  let target=[cy*dx+sy*sp*dy,cp*dy,sy*dx-cy*sp*dy].map((x,j)=>x+grab.start[j]);
+  let k=Math.max(1,Math.hypot(...target)/(60*size**.32));
+  let side=grab.f===pull[0]?-1:1;
+  grab.f.target=[side*clamp(side*target[0]/k,-33,60),target[1]/k,Math.max(-30*size,target[2]/k)]
+ }else if(pts.size===1){yaw+=(x-old[0])*.009;pitch=clamp(pitch+(y-old[1])*.008,-Math.PI/2,Math.PI/2)}
+ else {let [a,b]=[...pts].find(([i])=>i!==e.pointerId)[1];
+ zoom=clamp(zoom*Math.hypot(x-a,y-b)/Math.max(1,Math.hypot(old[0]-a,old[1]-b)),.55,2.4)}
+ pts.set(e.pointerId,[x,y])
+};
+function integrate(dt){
+ let n=Math.max(1,Math.ceil(dt*360)),h=dt/n;
+ let omega=16/size**.32,loss=.51*omega;
+ for(let f of pull){
+  let contact=grab?.f===f,held=contact&&!grab.push;
+  let force=contact&&grab.push?f.goal:0;
+  for(let i=0;i<n;i++){
+   let freq=force?49:omega*1.45;
+   f.iv+=h*(freq*freq*(force-f.indent)-(force?86:loss*1.36)*f.iv);
+   f.indent+=h*f.iv;
+   f.bv+=h*(omega*omega*(f.indent*.23-f.bulk)-loss*f.bv);
+   f.bulk+=h*f.bv;
+  }
+  for(let i=0;i<n;i++)for(let j=0;j<3;j++){
+   let a=held?4900*(f.target[j]-f.p[j])-137*f.v[j]:-(omega**2)*f.p[j]-loss*f.v[j];
+   f.v[j]+=a*h;f.p[j]+=f.v[j]*h;
+  }
+ }
+}
+cv.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.55,2.4)};
+function setClean(on){
+ document.body.classList.toggle('clean',on);
+ if(on){document.activeElement.blur();window.scrollTo(0,0)}
+}
+const flip=()=>setClean(!document.body.classList.contains('clean'));
+el('hide').onclick=flip;
+setClean(new URLSearchParams(location.search).get('ui')==='0');
+window.addEventListener('keydown',e=>{
+ if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key.toLowerCase()==='h')flip();
+ if(e.key==='Escape')setClean(false);
+});
+let tap=null,startTap=null;
+document.addEventListener('pointerdown',e=>{
+ startTap=pts.size<2 && e.button===0 && !e.target.closest('button,a,input,select,summary')?e:null;
+});
+document.addEventListener('pointerup',e=>{
+ if(!startTap||e.pointerId!==startTap.pointerId||e.timeStamp-startTap.timeStamp>280||
+ Math.hypot(e.clientX-startTap.clientX,e.clientY-startTap.clientY)>10){tap=null;return}
+ if(tap && e.timeStamp-tap.timeStamp<370 && Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<28){flip();tap=null}
+ else tap=e;
+});
+const rings=[[-203,0,0],[-202,110,78],[-197,115,83],[-156,117,84],[-111,124,90],[-65,136,95],[0,148,101],[69,154,100],[105,169,92],[125,178,83],[140,176,75],[154,157,68],[165,108,61],[182,64,54],[199,52,50],[229,50,48],[232,46,44],[233,0,0]];
+const N=144,M=124,mesh=[],V=new Float32Array((N+1)*(M+1)*7);
+function buildMesh(){
+ const growth=Math.max(0,size-1);
+ const projection=size**.68/(1+.055*growth**1.5);
+ // Smoothly distribute volume; retain support at the upper attachment.
+ const ratio=Math.log(size), breadth=115+3*ratio;
+ const baseCurve=.72-.09*ratio, full=.68-.08*Math.max(0,ratio), drop=.37+.11*ratio;
+  mesh.length=0;for(let r=0;r<=M;r++){
+ let y=-203+436*r/M;if(r===1)y=-202;if(r===M-1)y=232;
+ let n=rings.findIndex(k=>k[0]>=y);n=Math.max(1,n);
+ let u=(y-rings[n-1][0])/(rings[n][0]-rings[n-1][0]);
+ function curve(k){let a=rings[n-1][k],b=rings[n][k],c=rings[Math.max(0,n-2)][k],d=rings[Math.min(rings.length-1,n+1)][k];return n<=2||n>=rings.length-2?a+(b-a)*u:a+.5*u*(b-c+u*(2*c-5*a+4*b-d+u*(3*(a-b)+d-c)))}
+ for(let i=0;i<=N;i++){
+  let t=(i/N-.5)*2*Math.PI,x=curve(1)*Math.sin(t),z=curve(2)*Math.cos(t);
+  // One continuous displacement field on the ribs. Extend the attachment
+  // toward the shoulder and constrain the lower fold independently.
+  const s=x<0?-1:1, scale=size**.285;
+  const v=(y+6)/(y<-6?76*scale:145);
+  const high=.5+.5*Math.tanh(4*v), side=Math.abs(t);
+  const axis=.48+.12*high*v, u=(side-axis)/(side<axis?axis:.85);
+  const q=Math.max(0,1-u*u-v*v);
+  const b=q*q*(2.22-1.22*q), rim=q*q*(3-2*q);
+  const fall=(13+drop*29)*scale*Math.min(1,size**.45);
+  const width=scale*(breadth/115)**.8;
+  const stretch=(width*100-54)*(1-.72*high*v);
+  const dx=Math.min(1,size**.65)*(14+(width-1)*49+u*(stretch+17)+14*Math.tanh(3*u))*rim;
+  if(q>0)x=s*(.7+3*Math.log1p(Math.exp((Math.abs(x)+dx-.7)/3)));
+  // Curve the lower contour around each lobe's own center.
+  // Fade the correction before it reaches the upper attachment.
+  const lower=clamp((.15-v)/.68,0,1);
+  const transverse=(Math.abs(x)-85*width**.64)/(85*width**.64);
+  const arc=scale*lower*lower*(3-2*lower)*rim*(22*transverse**2-13);
+  const bottom=baseCurve*(1-high), top=(full-.4)*high;
+  const py=y-fall*b+v*rim*scale*(48*(1-high)+33*bottom+31*top)+arc;
+  x+=s*rim*Math.max(0,u)*scale*(22*bottom+35*top);
+  z+=projection*rim*(18*bottom+15*top);
+  const lift=(full-.44)*.66*high*(.5+.5*Math.tanh(5*v-1));
+  z+=projection*72*b*(1+lift)+rim*(26*u+8);
+  z+=2*Math.exp(-(((y-123-Math.abs(x)*.12)/13)**2))*Math.max(0,Math.cos(t));
+  // A continuous convex front profile in deformed coordinates.
+  // Fade back to the rib attachments with matching first and second derivatives.
+  if(q>0){
+   const lateral=(Math.abs(x)-(84+49*(width-1)))/(93*width**.68);
+   const vertical=(py+6+fall)/(97*scale);
+   const depth=96+projection*(78+9*baseCurve+8*full);
+   const front=depth-(42+12*growth)*lateral*lateral-(45+10*growth)*vertical*vertical;
+   const k=Math.min(1,size**1.5)*clamp((q-.38)/.53,0,1)*(1-.68*lower*lower*(3-2*lower));
+   z+=(front-z)*k*k*k*(10+k*(6*k-15));
+   // Round the transverse sections as they approach the front.
+   const reach=clamp((z-87)/(depth-87),0,1);
+   const sideRadius=85*width**.64;
+   const dist=(Math.abs(x)-sideRadius)/sideRadius;
+   const shoulder=reach*reach*rim;
+   x-=s*sideRadius*dist**3*shoulder*(dist<0?.12:.34);
+   z+=scale*rim*(9-16*dist*dist)*reach;
+
+  }
+  mesh.push([x,py,z-55,b,s,i,r]);
+ }
+}
+ // Symmetric smoothing on the reference surface only.
+ const stride=N+1, tmp=new Float32Array(mesh.length*3);
+ for(let pass=0;pass<6;pass++){
+  for(let l=stride;l<mesh.length-stride;l++){
+   const m=mesh[l];
+   if(m[3]<=0)continue;
+   for(let j=0;j<3;j++){
+    const dx=mesh[l-1][j]+mesh[l+1][j]-2*m[j];
+    const dy=mesh[l-stride][j]+mesh[l+stride][j]-2*m[j];
+    tmp[3*l+j]=m[j]+Math.min(1,m[3]*7)*(.115*dx+.23*dy);
+   }
+  }
+  for(let l=stride;l<mesh.length-stride;l++)if(mesh[l][3]>0)
+   for(let j=0;j<3;j++)mesh[l][j]=tmp[3*l+j];
+ }
+ // Local outward directions in the undeformed body frame.
+ for(let l=N+2;l<mesh.length-N-2;l++){
+  let m=mesh[l];if(m[3]<=0)continue;
+  let a=mesh[l+1],b=mesh[l-1],c=mesh[l+N+1],d=mesh[l-N-1];
+  let x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2],u=c[0]-d[0],v=c[1]-d[1],w=c[2]-d[2];
+  let normal=[y*w-z*v,z*u-x*w,x*v-y*u],len=Math.hypot(...normal)||1;
+  m.normal=normal.map(x=>x/len);
+ }
+}
+update();
+// Rasterize a shaded triangle into a depth buffer, including on devices without WebGL.
+function tri(i,j,k){
+ let ax=V[i],ay=V[i+1],bx=V[j]-ax,by=V[j+1]-ay,cx=V[k]-ax,cy=V[k+1]-ay,D=bx*cy-cx*by;
+ if(D>=-.0001)return;
+ let L=Math.max(0,Math.ceil(ax+Math.min(0,bx,cx))),R=Math.min(w-1,Math.floor(ax+Math.max(0,bx,cx))),
+ T=Math.max(0,Math.ceil(ay+Math.min(0,by,cy))),B=Math.min(h-1,Math.floor(ay+Math.max(0,by,cy)));
+ for(let y=T;y<=B;y++){
+ let u=((L-ax)*cy-(y-ay)*cx)/D,v=((y-ay)*bx-(L-ax)*by)/D;
+ for(let x=L;x<=R;x++,u+=cy/D,v-=by/D){
+ let a=1-u-v;if(u<-.00001||v<-.00001||a<-.00001)continue;
+ let idx=x+y*w,z=a*V[i+2]+u*V[j+2]+v*V[k+2];if(depth[idx]>=z)continue;
+ depth[idx]=z;hit[idx]=1+(a>u&&a>v?i:u>v?j:k)/7;
+ let g=1;
+ for(let l=0;l<3;l++)buf[idx*4+l]=g*(a*V[i+l+3]+u*V[j+l+3]+v*V[k+l+3]);
+ buf[idx*4+3]=255
+ }}
+}
+const lighting=new Float32Array(V.length);
+function render(a){
+ let sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ let radius=(27*size**.32);
+ let roll=Math.asin((a[6]-a[0])/148),cr=Math.cos(roll),sr=Math.sin(roll),mid=(a[6]+a[0])/2;
+ for(let f of pull){f.len=Math.hypot(...f.p);f.tangent=Math.hypot(f.p[0],f.p[1])}
+ for(let l=0;l<mesh.length;l++){
+  let [x,y,z,b,s,i,r]=mesh[l],base=s<0?0:6,F=5*b,J=Math.min(4,Math.floor(F)),offset=J+base;
+  let d=a[offset]+(F-J)*(a[offset+1]-a[offset])-a[base];
+  let f=pull[s>0?1:0];
+  if(b>0){
+   if(f.point){
+    let m=f.point,normal=m.normal;
+    let D=((x-m[0])**2+(y-m[1])**2+(z-m[2])**2)/(radius*radius);
+    let fall=Math.exp(-D),blend=Math.min(1,b/.075);
+    let dent=blend*(f.indent*(fall-.105*D*Math.exp(-.44*D))+b*f.bulk);
+    x-=normal[0]*dent;y-=normal[1]*dent;z-=normal[2]*dent;
+   }
+   // Distance along the mesh from the picked vertex; retain a small bulk response.
+   let length=f.len,width=radius+Math.max(0,length-radius)*.29;
+   let dist2=((i-f.i)*6.25)**2+((r-f.r)*3.52)**2;
+   let local=Math.exp(-dist2/(width*width));
+   let weight=.14*b+.86*local*Math.min(1,b/.11);
+   x+=f.p[0]*weight;y+=f.p[1]*weight;z+=f.p[2]*weight;
+   z+=local*weight*.30*f.tangent;
+   // Soft limit in the torso frame before camera rotation.
+   let gap=Math.min(1,b*12);
+   if(s*x<gap+6)x=s*(gap+6*Math.exp((s*x-gap-6)/6));
+  }
+  y+=d;z+=d*.1;x-=s*.06*d;
+  let X=x*cr-y*sr,Y=x*sr+y*cr+mid,Z=z*cy-X*sy;
+  let idx=7*l;V[idx]=X*cy+z*sy;V[idx+1]=Y*cp-Z*sp;V[idx+2]=Y*sp+Z*cp;
+  V[idx+6]=i%4===0||r%5===0?1:0
+ }
+ for(let l=0;l<mesh.length;l++){
+  let [x,y,z,b,s,i,r]=mesh[l],idx=l*7,m=idx-(i?7:-7*(N-1)),p=idx+(i<N?7:-7*(N-1)),q=idx+(r<M?7*(N+1):0),o=idx-(r?7*(N+1):0);
+  let ax=V[p]-V[m],ay=V[p+1]-V[m+1],az=V[p+2]-V[m+2],bx=V[q]-V[o],by=V[q+1]-V[o+1],bz=V[q+2]-V[o+2];
+  let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,F=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);nx*=F;ny*=F;nz*=F;
+  // Give both end disks a uniform normal, even at the collapsed pole.
+  if(r===0||r===M){const dir=r?1:-1;nx=-dir*sr*cy;ny=dir*(cr*cp-sr*sy*sp);nz=dir*(cr*sp+sr*sy*cp)}
+  // Warm cel shadows, narrow silhouette line and diffuse reflected light.
+  let L=-.32*nx+.71*ny+.62*nz;
+  let tone=clamp((L+.46)/.98,0,1);
+  tone=tone*tone*(3-2*tone);
+  let ink=clamp((.28-nz)*3.57,0,1), glaze=Math.max(0,-.18*nx+.42*ny+.89*nz)**27;
+  ink=ink*ink*(3-2*ink);
+  let shade=(1-tone)*.68+.28*(1-L)+.15*ink;
+  V[idx+3]=251-51*shade+8*glaze-14*ink;
+  V[idx+4]=202-84*shade+22*glaze-12*ink;
+  V[idx+5]=178-69*shade+26*glaze-12*ink;
+
+ }
+ // Smooth adjacent samples of the lighting field only, keeping positions intact.
+ lighting.set(V);
+ const row=7*(N+1);
+ for(let r=2;r<M-1;r++)for(let i=1;i<N;i++){
+  const idx=r*row+i*7;
+  for(let j=idx+3;j<idx+6;j++)
+   V[j]=.44*lighting[j]+.14*(lighting[j-7]+lighting[j+7]+lighting[j-row]+lighting[j+row]);
+ }
+ for(let i=0;i<V.length;i+=7){let k=zoom*h*1.64/(860-V[i+2]);V[i]=w*.5+V[i]*k;V[i+1]=h*.52-V[i+1]*k}
+ buf.fill(255);depth.fill(-9999);hit.fill(0);
+ for(let r=0;r<M;r++)for(let i=0;i<N;i++){let j=7*(i+r*(N+1)),k=j+7*(N+1);tri(j,j+7,k);tri(k,j+7,k+7)}
+ surface.putImageData(im,0,0);ctx.drawImage(highRes,0,0,cv.width,cv.height)
+}
+function draw(a){
+render(a);if(!el('chart').open||document.body.classList.contains('clean'))return;let g;
+let p=el('plot'),W=p.clientWidth,H=172;if(p.width!==W*2){p.width=W*2;p.height=H*2;p.style.height=H+'px'}g=p.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,W,H);
+const limit=+el("span").value||range;const X=i=>42+i*(W-62)/360,Y=v=>86-52*v/limit;
+g.fillStyle='#9cacbb';g.fillRect(X(240),32,1,108)
+label(g,'変位 (mm)',5,20,grey,12);label(g,'━ 右',91,20,'#a24a35',13);label(g,'┄ 左',154,20,'#a24a35',13);label(g,'停止後',X(240)+4,20,grey,12);
+for(let v of [-limit,0,limit]){line(g,[[42,Y(v)],[W-20,Y(v)]],'#395066');label(g,v,3,Y(v)+4,grey,12)}
+for(let i=0;i<=6;i++)label(g,i+(i===6?' s':''),X(i*60)-4,159,grey,12);
+g.save();g.beginPath();g.rect(42,33,W-62,106);g.clip();for(let j of [5,11]){let col='#a24a35';g.setLineDash(j===11?[5,4]:[]);line(g,data.map((r,i)=>[X(i),Y(r[j])]),col,2);dot(g,X(pos),Y(a[j]),4,col)}
+g.restore();g.setLineDash([]);line(g,[[X(pos),30],[X(pos),144]],'#00685e');
+}
+function tick(t){if(data.length){integrate(last?Math.min(.12,(t-last)/1000)*(grab?1:speed):0);if(run&&!grab&&last)pos=(pos+Math.min(150,t-last)*.06*speed)%360;let i=Math.floor(pos);draw(data[i].map((v,j)=>v+(pos-i)*(data[Math.min(360,i+1)][j]-v)));el('time').value=i;el('clock').value=(i/60).toFixed(2)+' s';el('stage').textContent=grab?(grab.push?'押し込み中':'つかみ中'):i<240?'胸壁を加振中':'停止後の自由振動'}last=t;requestAnimationFrame(tick)}requestAnimationFrame(tick)
+</script></body></html>
