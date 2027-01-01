@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>パンの分量計算</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:white;color:#161616;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:620px;margin:auto;padding:clamp(20px,5vh,48px) 16px}
+h1{font-size:25px;margin:0}
+p{font-size:14px;color:#555;margin:6px 0 20px}
+.row{display:grid;grid-template-columns:1fr 22% 36%;align-items:center;padding:8px 0;border-bottom:1px solid #ddd}
+.head{font-size:13px;border-color:#222;font-weight:600}
+.row>:nth-child(2),.row>:last-child{text-align:right}
+#rows .row>:nth-child(2){color:#595959}
+label{cursor:pointer;font-weight:500}
+.field{display:flex;align-items:center;max-width:155px;width:89%;margin-left:auto;border:1px solid #bbb;border-radius:5px;padding-right:10px;color:#555}
+input{min-width:0;width:100%;font:600 18px/1.4 system-ui;color:#111;border:none;outline:none;background:none;text-align:right;padding:8px}
+.field:focus-within,.active .field{border-color:black;box-shadow:0 0 0 1px black}
+.active label:after{content:"基準";display:inline-block;font-size:11px;background:#111;color:white;padding:1px 5px;border-radius:3px;margin-left:8px;vertical-align:middle}
+footer,aside{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+footer{padding:14px 0;font-size:14px;border-top:1px solid #222}
+strong{font-size:20px;margin-left:7px}
+aside{font-size:13px;color:#555}
+button{font:inherit;color:#111;background:white;cursor:pointer;border:1px solid #aaa;border-radius:5px;padding:10px 12px}
+button:hover{background:#eee}
+#err{font-size:14px;font-weight:bold}
+.memo{margin-top:22px;border-top:1px solid #ccc;padding-top:16px;font-size:14px;line-height:1.8}
+h2{margin:0;font-size:16px}
+ol{margin:6px 0;padding-left:1.5em}
+.memo b{white-space:nowrap}
+@media(max-width:490px){
+main{padding:20px 16px}
+h1{font-size:22px}
+.row{font-size:14px;padding:6px 0}
+.head,aside,footer{font-size:12px}
+input,strong{font-size:16px}
+.field{padding-right:7px}
+.active label:after{display:block;width:fit-content;margin:2px 0 0}
+button{padding:10px 8px}
+}
+</style>
+<main>
+<h1>パンの分量計算</h1>
+<p>材料の分量をひとつ変更すると、残りの分量も自動で変わります。</p>
+<section>
+<div class="row head"><span>材料</span><span>元の分量</span><span>使う分量</span></div>
+<div id="rows"></div>
+<footer aria-live="polite"><span>元のレシピの<strong id="ratio"></strong></span><span>合計<strong id="sum"></strong></span></footer>
+</section>
+<div id="err" role="alert"></div>
+<aside><span>計算結果は小数第2位まで表示</span><button id="reset">元の分量に戻す</button></aside>
+<section class="memo">
+<h2>メモ</h2>
+<ol>
+<li>生地を<b>40gずつ</b>に切り分け、ベンチタイムを取る。</li>
+<li>生地の表面に卵液を軽く塗る。</li>
+<li><b>180℃</b>に予熱したオーブンで<b>15分</b>焼く。</li>
+</ol>
+</section>
+</main>
+<script>
+const recipe=[['強力粉',350],['薄力粉',150],['ドライイースト',3],['塩',3],['砂糖',40],['ぬるま湯',260]];
+const byId=id=>document.getElementById(id);
+const total=recipe.reduce((a,b)=>a+b[1],0);
+const fmt=n=>n>0&&n<.01?Number(n.toPrecision(2)).toString():n.toLocaleString('ja-JP',{maximumFractionDigits:2,useGrouping:false});
+const fields=recipe.map(([name,g],i)=>{
+ byId('rows').insertAdjacentHTML('beforeend','<div class="row"><label for="g'+i+'">'+name+'</label><span>'+g+' g</span><div class="field"><input id="g'+i+'" inputmode="decimal" autocomplete="off" aria-label="'+name+'（グラム）" placeholder="—"><span>g</span></div></div>');
+ const el=byId('g'+i);
+ el.onfocus=()=>el.select();
+ el.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)el.blur()};
+ el.oninput=()=>update(i);
+ return el;
+});
+function update(i=-1){
+ const raw=i<0?'1':fields[i].value.normalize('NFKC').trim().replace(/\s*[gG]$/,'').replace(/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/,v=>v.replaceAll(',',''));
+ const n=Number(raw);
+ const ok=/^(?:\d+\.?\d*|\.\d+)$/.test(raw)&&n>0&&Number.isFinite(n*total);
+ const base=i<0?1:recipe[i][1];
+ fields.forEach((el,j)=>{
+  el.closest('.row').classList.toggle('active',i===j);
+  el.closest('.row').classList.toggle('bad',i===j&&!ok);
+  el.setAttribute('aria-invalid',String(i===j&&!ok));
+  if(j!==i)el.value=ok?fmt(n*recipe[j][1]/base):'';
+ });
+ byId('err').textContent=ok?'':'0より大きい数値を入力してください。';
+ byId('ratio').textContent=ok?fmt(n*100/base)+'%':'—';
+ byId('sum').textContent=ok?fmt(n*total/base)+' g':'—';
+}
+byId('reset').onclick=()=>update();
+update();
+</script></html>
